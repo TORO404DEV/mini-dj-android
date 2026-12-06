@@ -17,6 +17,7 @@ const EN = {
   'El reproductor no contestó (¿está abierto su servidor?).': 'The player did not answer (is its server running?).',
   'Reproductor del DJ': 'DJ player', 'Me gusta: a Mis canciones': 'Like: add to My songs', 'Me gusta': 'Like',
   'Iniciar radio: canciones parecidas a la que suena': 'Start radio: songs like the one playing', 'Iniciar radio': 'Start radio',
+  'Posición en la canción': 'Position in the song', 'No pude moverla.': 'I could not move it.',
   'La anterior (del historial)': 'Previous (from history)', 'Anterior': 'Previous', 'La siguiente': 'Next song', 'Siguiente': 'Next',
   'Busca cualquier canción en YouTube ( / )': 'Search any song on YouTube ( / )', 'Buscar una canción': 'Search a song',
   'No me gusta: pasa a otra y no vuelve a sonar sola': "Dislike: skip it and never play it on its own again", 'No me gusta': 'Dislike',

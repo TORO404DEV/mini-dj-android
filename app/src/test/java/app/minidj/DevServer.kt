@@ -23,6 +23,7 @@ class DevServer {
             override fun play() { log.appendText("play\n"); isPlaying = true }
             override fun pause() { log.appendText("pause\n"); isPlaying = false }
             override fun volume(v: Float) { log.appendText("volume $v\n") }
+            override fun seek(seconds: Double) { log.appendText("seek $seconds\n"); posT = seconds }
         }
         val pub = File("src/main/assets/public")
         val http = Http.open({ rel -> File(pub, rel).takeIf { it.isFile }?.readBytes() }, e, 48481)

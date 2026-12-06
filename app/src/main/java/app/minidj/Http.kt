@@ -57,6 +57,7 @@ class Http(private val asset: (String) -> ByteArray?, private val dj: Engine, po
             "/api/dj/listen" -> { var v = b.optDouble("vol", 70.0).coerceIn(0.0, 100.0); if (b.opt("visible") == false) v = -1.0
                 if (v >= 0) dj.out.volume((v / 100).toFloat()); JSONObject().put("ok", true) }
             "/api/dj/mode" -> JSONObject().put("ok", true).put("audio", true)
+            "/api/dj/seek" -> dj.seek(b.optDouble("t", Double.NaN))
             "/api/dj/like" -> dj.like(b.optString("id"), on, b.optString("title"))
             "/api/dj/dislike" -> dj.dislike(b.optString("id"), on, b.optString("title"))
             "/api/dj/radio" -> dj.radio(b.optString("id"), b.optString("title"))

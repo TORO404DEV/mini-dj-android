@@ -20,6 +20,7 @@ interface Out {
     fun play()
     fun pause()
     fun volume(v: Float)
+    fun seek(seconds: Double)
     /* read by the engine from any thread: kept up to date by the player's own thread */
     val posT: Double
     val posD: Double
@@ -453,6 +454,12 @@ class Engine(private val dir: File, private val yt: Yt, vibe0: String) {
             .put("list", if (l == null) JSONObject.NULL else JSONObject().put("pid", l.pid).put("name", l.name).put("i", l.i).put("n", l.items.size).put("shuffle", l.shuffle).put("radio", l.radio))
     }
 
+    /* the player's bar, dragged: that moment of the song */
+    fun seek(t: Double): JSONObject {
+        if (t.isNaN() || t < 0) return err("Ese momento no existe.", true)
+        if (track == null || out.posD <= 0) return err("No está sonando nada.")
+        out.seek(minOf(t, out.posD - 1)); return JSONObject().put("ok", true).put("t", t)
+    }
     fun turn(v: Boolean) { if (on == v) return; on = v; save() }
     /* the page's order: next · play <q> · replay · queue <q> · vibe <q> · stop · start */
     fun command(cmd: String, q0: String?): JSONObject {

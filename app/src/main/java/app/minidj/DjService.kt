@@ -4,7 +4,13 @@ package app.minidj
    and lock-screen controls (⏮ ⏯ ⏭). It owns the engine, the player and the little HTTP server the player page talks to
    (127.0.0.1 only, see Http). Closing the app from the recent apps while it is paused ends it; while it plays it goes on. */
 
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
+import android.net.wifi.WifiManager
+import android.os.PowerManager
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +27,7 @@ import androidx.media3.session.MediaSessionService
 import java.io.File
 import java.util.Locale
 
+@OptIn(UnstableApi::class)
 class DjService : MediaSessionService() {
     companion object {
         @Volatile var port = 0
@@ -33,6 +40,17 @@ class DjService : MediaSessionService() {
     private var http: Http? = null
     private val main = Handler(Looper.getMainLooper())
     private var fails = 0
+    /* THE SCREEN OFF (2026-12-05, on the tablet: the music stopped). Between two songs the player is not playing: media3 took the
+       service out of the foreground, Android froze the app (and its little server: «¿está abierto su servidor?»), and the next
+       song never came. Now, while the music is meant to play (engine.on), the service stays in the foreground, and the CPU and the
+       Wi-Fi stay awake, also between songs and while the next one downloads. Paused, all of it is let go. */
+    private var wake: PowerManager.WakeLock? = null
+    private var wifi: WifiManager.WifiLock? = null
+    @SuppressLint("WakelockTimeout")
+    private fun hold(on: Boolean) {
+        if (on) { if (wake?.isHeld != true) wake?.acquire(); if (wifi?.isHeld != true) wifi?.acquire() }
+        else { if (wake?.isHeld == true) wake?.release(); if (wifi?.isHeld == true) wifi?.release() }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -43,7 +61,7 @@ class DjService : MediaSessionService() {
         exo = ExoPlayer.Builder(this)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
             .setHandleAudioBecomingNoisy(true)   // headphones out: it pauses
-            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         val out = object : Out {
             @Volatile override var posT = 0.0
@@ -57,11 +75,16 @@ class DjService : MediaSessionService() {
             override fun play() = main.post { if (exo.playbackState == Player.STATE_IDLE) exo.prepare(); exo.play() }.let { }
             override fun pause() = main.post { exo.pause() }.let { }
             override fun volume(v: Float) = main.post { exo.volume = v.coerceIn(0f, 1f) }.let { }
+            override fun seek(seconds: Double) = main.post { exo.seekTo((seconds * 1000).toLong()); posT = seconds }.let { }
         }
         engine.out = out
+        wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "minidj:music").apply { setReferenceCounted(false) }
+        wifi = (applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager)
+            .createWifiLock(if (android.os.Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else @Suppress("DEPRECATION") WifiManager.WIFI_MODE_FULL_HIGH_PERF, "minidj:music").apply { setReferenceCounted(false) }
         /* where the song is, for the page: read on the player's thread twice a second */
         main.post(object : Runnable { override fun run() {
             out.posT = exo.currentPosition / 1000.0; out.posD = if (exo.duration > 0) exo.duration / 1000.0 else 0.0; out.isPlaying = exo.isPlaying
+            hold(engine.on && engine.track != null)
             main.postDelayed(this, 500) } })
         exo.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
@@ -100,6 +123,11 @@ class DjService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
 
+    /* in the foreground while the music is meant to play — also between two songs, when the player is not playing */
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        super.onUpdateNotification(session, startInForegroundRequired || (engine.on && engine.track != null))
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (!exo.playWhenReady || exo.mediaItemCount == 0) stopSelf()
     }
@@ -107,6 +135,7 @@ class DjService : MediaSessionService() {
     override fun onDestroy() {
         engine.save()
         http?.stop()
+        hold(false)
         session.release(); exo.release()
         port = 0
         super.onDestroy()

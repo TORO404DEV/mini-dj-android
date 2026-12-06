@@ -84,6 +84,26 @@ export function createDjPlayer({ changed, onClose, standalone = false, desktop =
   const heart = h('button', { class: 'djp-heart', type: 'button', title: tx('Me gusta: a Mis canciones'), 'aria-label': tx('Me gusta'), onclick: () => { const N = L && L.now; if (N && N.id) like({ id: N.id, title: N.title }, !N.liked, heart); } }, ic('heart', 24));
   const radioB = h('button', { class: 'djp-heart djp-radio', type: 'button', title: tx('Iniciar radio: canciones parecidas a la que suena'), 'aria-label': tx('Iniciar radio'), onclick: () => { const N = L && L.now; if (N && N.id) startRadio({ id: N.id, title: N.title, song: N.song }); } }, ic('radio', 22));
   const t0 = h('span', null, '0:00'), barI = h('i'), t1 = h('span', null, '0:00');
+  /* THE BAR IS A SLIDER: tap or drag it (mouse, finger) to go to that moment of the song; ← → move 5 s. While a finger is on it the
+     bar follows the finger, not the clock; on release ONE request (POST /api/dj/seek { t }) and the bar stays there until the
+     player says where the song is. */
+  const knob = h('b'), bar = h('div', { class: 'djp-bar' }, barI), seekEl = h('div', { class: 'djp-seek', role: 'slider', tabindex: '0', 'aria-label': tx('Posición en la canción') }, bar, knob);
+  let drag = null;   // { t, d } while a finger or the mouse is on the bar
+  const durNow = () => { const N = L && L.now; return N ? Number((N.pos || {}).d) || Number(N.dur) || 0 : 0; };
+  const tAt = (x, d) => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / Math.max(1, r.width))) * d; };
+  function paintSeek(t, d) { const f = d ? Math.min(1, t / d) : 0; barI.style.width = (100 * f).toFixed(2) + '%'; knob.style.left = (100 * f).toFixed(2) + '%'; t0.textContent = mmss(t); seekEl.setAttribute('aria-valuenow', String(Math.round(t))); seekEl.setAttribute('aria-valuetext', mmss(t)); }
+  async function seekTo(t) { const N = L && L.now; if (!N || !N.id) return;
+    const d = durNow(); t = Math.max(0, Math.min(d ? d - 1 : t, t));
+    N.pos = { t, d, at: Date.now() }; paintSeek(t, d);   // there at once; the server's answer confirms it
+    const r = await post('/api/dj/seek', { t }); if (!r.ok) { say(tx(r.error) || tx('No pude moverla.'), true); reload(); } }
+  seekEl.addEventListener('pointerdown', e => { const d = durNow(); if (!d || e.button > 0) return; e.preventDefault();
+    try { seekEl.setPointerCapture(e.pointerId); } catch (x) {} drag = { t: tAt(e.clientX, d), d }; seekEl.classList.add('drag'); paintSeek(drag.t, d); });
+  seekEl.addEventListener('pointermove', e => { if (!drag) return; drag.t = tAt(e.clientX, drag.d); paintSeek(drag.t, drag.d); });
+  const endDrag = go => { if (!drag) return; const t = drag.t; drag = null; seekEl.classList.remove('drag'); if (go) seekTo(t); else progress(); };
+  seekEl.addEventListener('pointerup', () => endDrag(true));
+  seekEl.addEventListener('pointercancel', () => endDrag(false));
+  seekEl.addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); e.stopPropagation();
+    const N = L && L.now, p = (N && N.pos) || {}; let t = Number(p.t) || 0; if (N && N.playing && p.at) t += (Date.now() - p.at) / 1000; seekTo(t + (e.key === 'ArrowRight' ? 5 : -5)); });
   const prevB = h('button', { class: 'djp-ib', type: 'button', title: tx('La anterior (del historial)'), 'aria-label': tx('Anterior'), onclick: () => { const p = L && L.history && L.history[0]; if (p) play(p); } }, ic('prev', 22));
   const ppB = h('button', { class: 'djp-pp', type: 'button', onclick: () => toggle() });
   const nextB = h('button', { class: 'djp-ib', type: 'button', title: tx('La siguiente'), 'aria-label': tx('Siguiente'), onclick: () => skip() }, ic('next', 22));
@@ -128,7 +148,7 @@ export function createDjPlayer({ changed, onClose, standalone = false, desktop =
   const shieldEl = h('div', { class: 'djp-shield' });
   const now = h('section', { class: 'djp-now' }, amb, src, big,
     h('div', { class: 'djp-meta' }, h('div', { class: 't' }, tT, tA), radioB, hate, heart),
-    h('div', { class: 'djp-prog' }, t0, h('div', { class: 'djp-bar' }, barI), t1),
+    h('div', { class: 'djp-prog' }, t0, seekEl, t1),
     h('div', { class: 'djp-ctl' }, prevB, ppB, nextB), volRow, why, h('div', { class: 'djp-pills' }, findB, audioB), shieldEl);
 
   /* ── the library ── */
@@ -213,11 +233,12 @@ export function createDjPlayer({ changed, onClose, standalone = false, desktop =
   }
   /* where the song is: what the DJ read last (every 2 s), moved on by the clock while it plays */
   function progress() {
-    const N = L && L.now; if (!N || !N.id) { barI.style.width = '0'; t0.textContent = t1.textContent = '0:00'; return; }
+    if (drag) return;   // a finger is on the bar: it shows where the finger is
+    const N = L && L.now; if (!N || !N.id) { barI.style.width = '0'; knob.style.left = '0'; t0.textContent = t1.textContent = '0:00'; seekEl.classList.add('off'); return; }
     const p = N.pos || {}, d = Number(p.d) || Number(N.dur) || 0;
     let t = Number(p.t) || 0; if (N.playing && p.at) t += Math.min(8, (Date.now() - p.at) / 1000);
     if (d) t = Math.min(t, d);
-    barI.style.width = d ? (100 * t / d).toFixed(2) + '%' : '0'; t0.textContent = mmss(t); t1.textContent = d ? mmss(d) : '–:––';
+    seekEl.classList.toggle('off', !d); seekEl.setAttribute('aria-valuemax', String(Math.round(d))); paintSeek(t, d); t1.textContent = d ? mmss(d) : '–:––';
   }
 
   /* ── the orders ── */
