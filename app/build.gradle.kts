@@ -1,6 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+/* the release key lives outside the project (MINIDJ_KEYSTORE, or android-tools/minidj-keystore.properties): never committed */
+val ks = Properties().apply {
+    val f = file(System.getenv("MINIDJ_KEYSTORE") ?: "C:/Users/crstp/android-tools/minidj-keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -8,13 +16,18 @@ android {
     compileSdk = 35
     buildToolsVersion = "35.0.0"
     defaultConfig {
-        applicationId = "app.minidj.personal"
+        applicationId = "app.minidj"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    signingConfigs {
+        create("release") {
+            if (ks.isNotEmpty()) { storeFile = file(ks.getProperty("storeFile")); storePassword = ks.getProperty("storePassword"); keyAlias = ks.getProperty("keyAlias"); keyPassword = ks.getProperty("keyPassword") }
+        }
+    }
+    buildTypes { release { isMinifyEnabled = false; if (ks.isNotEmpty()) signingConfig = signingConfigs.getByName("release") } }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true   // NewPipe Extractor needs java.nio below API 33
         sourceCompatibility = JavaVersion.VERSION_17
