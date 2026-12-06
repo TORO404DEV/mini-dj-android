@@ -1,0 +1,229 @@
+/* Mini DJ — the player (player.js): dark, its cover big on the left; the feed, the search, the queue, the history, «Mis canciones» and
+   the playlists on the right. Pink is its accent. */
+.djp { position:fixed; inset:0; z-index:50; display:none; place-items:center; background:rgba(2,4,10,.62); backdrop-filter:blur(10px) saturate(.9);
+  --pk:#1fdf64; --pk2:#5cf08f; --bg:#0d0f15; --bg2:#151821; --bg3:#1d2130; --line:rgba(255,255,255,.07); --ink:#f4f6fb; --ink2:#c3c9d8; --mut:#8a92a6;
+  font-family:'Figtree','Inter','Segoe UI Variable Text','Segoe UI',system-ui,sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+.djp.on { display:grid; animation:djp-in .16s ease-out; }
+@keyframes djp-in { from { opacity:0; } }
+.djp * { box-sizing:border-box; }
+:where(.djp) button { font:inherit; color:inherit; }   /* no weight: each button's own class says its colour */
+.djp-win { position:relative; width:min(1080px, calc(100vw - 48px)); height:min(700px, calc(100vh - 48px)); display:grid; grid-template-columns:minmax(300px, 37%) minmax(0, 1fr);
+  background:var(--bg); border:1px solid var(--line); border-radius:22px; overflow:hidden; box-shadow:0 40px 120px rgba(0,0,0,.65); outline:none; }
+.djp-x { all:unset; position:absolute; right:14px; top:14px; z-index:4; cursor:pointer; width:34px; height:34px; display:grid; place-items:center; border-radius:50%; color:var(--ink2); background:rgba(255,255,255,.06); }
+.djp-x:hover { background:rgba(255,255,255,.14); color:#fff; }
+.djp-x:focus-visible, .djp button:focus-visible { outline:2px solid var(--pk2); outline-offset:2px; }
+
+/* ── now playing ── */
+.djp-now { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:26px 26px 20px; overflow:hidden; isolation:isolate; min-height:0; }
+.djp-amb { position:absolute; inset:-40px; z-index:-2; background-size:cover; background-position:center; filter:blur(48px) saturate(1.5) brightness(.55); transform:scale(1.15); transition:background-image .4s; }
+.djp-now::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(13,15,21,.15), rgba(13,15,21,.82) 78%); }
+.djp-src { align-self:stretch; display:flex; align-items:center; gap:7px; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); min-height:16px; }
+.djp-src span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.djp-big { position:relative; width:min(270px, 40vh, 100%); aspect-ratio:1; flex:0 0 auto; border-radius:14px; overflow:hidden; background:#000; box-shadow:0 22px 50px rgba(0,0,0,.55); }
+.djp-big.empty { display:grid; place-items:center; background:linear-gradient(135deg, #0a2a17, #05060a); color:var(--pk); font-weight:900; font-size:30px; letter-spacing:-.02em; }
+/* YouTube's hqdefault is 4:3 with the 16:9 picture letterboxed: scaled so the picture fills the square and the black bars fall outside */
+.djp-cv { position:absolute; left:50%; top:50%; width:177.78%; height:133.34%; transform:translate(-50%,-50%); object-fit:cover; display:block; }
+.djp-cv.mq { height:100%; }
+.djp-meta { align-self:stretch; display:flex; align-items:center; gap:10px; margin-top:6px; min-width:0; }
+.djp-meta .t { flex:1; min-width:0; }
+.djp-meta b { display:block; font-size:21px; font-weight:800; letter-spacing:-.015em; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.djp-meta span { display:block; margin-top:3px; font-size:14px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.djp-heart { all:unset; cursor:pointer; flex:0 0 auto; width:40px; height:40px; display:grid; place-items:center; border-radius:50%; color:var(--ink2); transition:transform .12s, color .12s; }
+.djp-heart:hover { color:#fff; transform:scale(1.08); } .djp-heart.on { color:var(--pk); } .djp-heart.pop { animation:djp-pop .35s ease; }
+@keyframes djp-pop { 40% { transform:scale(1.3); } }
+.djp-prog { align-self:stretch; display:grid; grid-template-columns:38px 1fr 38px; align-items:center; gap:8px; font-size:11.5px; color:var(--mut); font-variant-numeric:tabular-nums; }
+.djp-prog span:last-child { text-align:right; }
+.djp-bar { height:5px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden; } .djp-bar i { display:block; height:100%; width:0; border-radius:99px; background:var(--ink); transition:width .25s linear; }
+.djp-now:hover .djp-bar i { background:var(--pk); }
+.djp-ctl { display:flex; align-items:center; justify-content:center; gap:18px; margin-top:2px; }
+.djp-ib { all:unset; cursor:pointer; width:40px; height:40px; display:grid; place-items:center; border-radius:50%; color:var(--ink2); }
+.djp-ib:hover { color:#fff; background:rgba(255,255,255,.07); } .djp-ib:disabled { opacity:.35; cursor:default; } .djp-ib.on { color:var(--pk); }
+.djp-pp { all:unset; cursor:pointer; width:58px; height:58px; display:grid; place-items:center; border-radius:50%; background:#fff; color:#0b0b0f; box-shadow:0 8px 24px rgba(0,0,0,.35); transition:transform .12s; }
+.djp-pp:hover { transform:scale(1.06); } .djp-pp:disabled { opacity:.5; cursor:default; transform:none; }
+.djp-talk { all:unset; cursor:pointer; margin-top:4px; display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border-radius:99px; font-size:12.5px; font-weight:700; color:var(--ink2); background:rgba(255,255,255,.06); }
+.djp-talk:hover { color:#fff; background:rgba(255,255,255,.12); }
+.djp-why { font-size:11.5px; color:var(--mut); text-align:center; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* ── the library ── */
+.djp-lib { display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--bg2); border-left:1px solid var(--line); }
+.djp-tabs { display:flex; gap:6px; padding:18px 64px 12px 20px; }
+.djp-tab { all:unset; cursor:pointer; padding:8px 14px; border-radius:99px; font-size:13px; font-weight:700; color:var(--ink2); background:rgba(255,255,255,.06); white-space:nowrap; }
+.djp-tab:hover { background:rgba(255,255,255,.11); color:#fff; } .djp-tab.on { background:var(--ink); color:#0b0b0f; }
+.djp-tab small { margin-left:6px; font-weight:800; opacity:.6; }
+/* the search box over the list (djplayer.js setQuery) */
+.djp-search { display:flex; align-items:center; gap:8px; margin:0 20px 10px; height:38px; padding:0 6px 0 12px; border-radius:10px; background:rgba(255,255,255,.07); border:1px solid transparent; color:var(--mut); cursor:text; }
+.djp-search:focus-within { border-color:rgba(255,255,255,.22); background:rgba(255,255,255,.1); color:var(--ink2); }
+.djp-q { flex:1; min-width:0; height:100%; border:0; outline:none; background:none; color:var(--ink); font:inherit; font-size:14px; }
+.djp-q::placeholder { color:var(--mut); } .djp-q::-webkit-search-cancel-button { display:none; }
+.djp-qx { all:unset; cursor:pointer; width:26px; height:26px; display:grid; place-items:center; border-radius:50%; color:var(--ink2); background:rgba(255,255,255,.08); }
+.djp-qx:hover { background:rgba(255,255,255,.18); color:#fff; } .djp-qx[hidden] { display:none; }
+/* the song search («Buscar»): the box grows, a section per source, the agent's line, skeleton rows while YouTube answers */
+.djp-search.big { height:48px; border-radius:12px; padding-left:16px; background:rgba(255,255,255,.1); border-color:rgba(31,223,100,.35); }
+.djp-search.big .djp-q { font-size:15.5px; font-weight:600; }
+.djp-tab svg { vertical-align:-2px; margin-right:6px; }
+.djp-findb { background:rgba(31,223,100,.16); color:#c8f7d9; } .djp-findb:hover { background:rgba(31,223,100,.3); color:#fff; }
+.djp-hero { display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px; padding:36px 24px 20px; }
+.djp-hero .ic { width:64px; height:64px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(135deg, #1fdf64, #6a1bff); color:#fff; margin-bottom:6px; }
+.djp-hero b { font-size:20px; font-weight:850; } .djp-hero p { margin:0; max-width:430px; color:var(--mut); font-size:13.5px; line-height:1.5; }
+.djp-chips { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:18px; max-width:520px; } .djp-chips small { flex-basis:100%; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
+.djp-chip { all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:6px; max-width:240px; padding:7px 12px; border-radius:99px; background:rgba(255,255,255,.07); color:var(--ink2); font-size:12.5px; font-weight:650; }
+.djp-chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .djp-chip:hover { background:rgba(255,255,255,.14); color:#fff; }
+.djp-sec { display:flex; align-items:center; gap:12px; white-space:nowrap; min-width:0; padding:12px 8px 6px; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
+.djp-ai { display:inline-flex; align-items:center; gap:7px; min-width:0; font-size:12px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--pk2); }
+.djp-ai span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .djp-ai.done { color:var(--mut); } .djp-ai.done svg { color:#35e08f; flex:0 0 auto; }
+.djp-spin { width:12px; height:12px; border-radius:50%; border:2px solid rgba(92,240,143,.3); border-top-color:var(--pk2); animation:djp-rot .8s linear infinite; flex:0 0 auto; }
+@keyframes djp-rot { to { transform:rotate(360deg); } }
+.djp-sk { cursor:default; } .djp-sk:hover { background:none; }
+.djp-sk .c, .djp-sk .tt i { background:linear-gradient(90deg, rgba(255,255,255,.05), rgba(255,255,255,.11), rgba(255,255,255,.05)); background-size:200% 100%; animation:djp-sh 1.2s ease-in-out infinite; }
+.djp-sk .tt i { display:block; height:11px; border-radius:6px; width:62%; } .djp-sk .tt i + i { width:38%; margin-top:7px; }
+@keyframes djp-sh { to { background-position:-200% 0; } }
+.djp-row.djp-yt .c.yt { display:grid; place-items:center; background:#ff0033; color:#fff; } .djp-row.djp-yt .tt b { color:var(--ink); }
+.djp-scroll { flex:1; min-height:0; overflow:auto; padding:2px 12px 16px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.18) transparent; }
+.djp-head { display:flex; align-items:center; gap:16px; padding:8px 8px 16px; }
+.djp-mosaic { width:92px; height:92px; flex:0 0 auto; border-radius:10px; overflow:hidden; display:grid; grid-template-columns:1fr 1fr; background:var(--bg3); box-shadow:0 10px 26px rgba(0,0,0,.4); }
+.djp-mosaic.one { grid-template-columns:1fr; } .djp-mosaic > div { position:relative; overflow:hidden; }
+.djp-mosaic.liked { display:grid; place-items:center; grid-template-columns:1fr; background:linear-gradient(135deg, #1fdf64, #6a1bff); color:#fff; }
+.djp-head .ht { flex:1; min-width:0; } .djp-head small { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--mut); }
+.djp-head h3 { margin:3px 0 4px; font-size:24px; font-weight:900; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.djp-head .hs { font-size:12.5px; color:var(--mut); }
+.djp-acts { display:flex; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap; }
+.djp-btn { all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 14px; border-radius:99px; font-size:12.5px; font-weight:800; background:rgba(255,255,255,.08); color:var(--ink); }
+.djp-btn:hover { background:rgba(255,255,255,.15); } .djp-btn.pri { background:var(--pk); color:#fff; } .djp-btn.pri:hover { background:var(--pk2); }
+.djp-btn.danger:hover { background:rgba(255,80,90,.22); color:#ff9aa0; } .djp-btn:disabled { opacity:.45; cursor:default; }
+.djp-back { all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:6px; margin:2px 8px 4px; font-size:12.5px; font-weight:700; color:var(--mut); } .djp-back:hover { color:#fff; }
+.djp-row { display:grid; grid-template-columns:22px 44px minmax(0,1fr) auto auto auto; align-items:center; gap:12px; padding:6px 8px; border-radius:10px; cursor:pointer; }
+.djp-row:hover { background:rgba(255,255,255,.06); }
+.djp-row .n { font-size:12.5px; color:var(--mut); text-align:right; font-variant-numeric:tabular-nums; }
+.djp-row .c { position:relative; width:44px; height:44px; border-radius:6px; overflow:hidden; background:var(--bg3); }
+.djp-row .c .pl { position:absolute; inset:0; display:none; place-items:center; background:rgba(0,0,0,.5); color:#fff; }
+.djp-row:hover .c .pl { display:grid; }
+.djp-row .tt { min-width:0; } .djp-row .tt b { display:block; font-size:14px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.djp-row .tt span { display:block; font-size:12.5px; color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px; }
+.djp-row.cur .tt b { color:var(--pk2); }
+.djp-row .m { font-size:12px; color:var(--mut); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.djp-rb { all:unset; cursor:pointer; width:32px; height:32px; display:grid; place-items:center; border-radius:50%; color:var(--mut); }
+.djp-rb:hover { color:#fff; background:rgba(255,255,255,.08); } .djp-rb.on { color:var(--pk); } .djp-rb.ghost { visibility:hidden; }
+.djp-row:not(:hover) .djp-rb.hov { opacity:0; } .djp-row .djp-rb.hov:focus-visible { opacity:1; }
+.djp-eq { display:inline-flex; gap:2px; align-items:flex-end; height:12px; } .djp-eq i { width:3px; height:4px; background:var(--pk); border-radius:1px; animation:djp-eq .8s ease-in-out infinite; }
+.djp-eq i:nth-child(2) { animation-delay:.2s; } .djp-eq i:nth-child(3) { animation-delay:.4s; } .djp-eq.still i { animation:none; height:6px; }
+@keyframes djp-eq { 50% { height:12px; } }
+.djp-empty { padding:40px 20px; text-align:center; color:var(--mut); font-size:13.5px; line-height:1.5; } .djp-empty b { display:block; color:var(--ink); font-size:16px; margin-bottom:6px; }
+.djp-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; padding:4px 8px 8px; }
+.djp-card { all:unset; cursor:pointer; display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:12px; background:rgba(255,255,255,.035); min-width:0; }
+.djp-card:hover { background:rgba(255,255,255,.08); }
+.djp-card .djp-mosaic { width:100%; height:auto; aspect-ratio:1; }
+.djp-card b { font-size:14px; font-weight:750; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .djp-card span { font-size:12px; color:var(--mut); margin-top:-4px; }
+.djp-card.new { display:grid; place-items:center; align-content:center; text-align:center; border:1.5px dashed rgba(255,255,255,.16); background:none; color:var(--ink2); min-height:150px; }
+.djp-card.new:hover { border-color:var(--pk); color:#fff; }
+.djp-in { width:100%; height:38px; padding:0 12px; border-radius:10px; border:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.25); color:var(--ink); font:inherit; font-size:14px; outline:none; }
+.djp-in:focus { border-color:var(--pk); }
+
+/* ── a window over the window (add to a playlist, rename, delete): always centred ── */
+.djp-layer { position:absolute; inset:0; z-index:6; display:grid; place-items:center; background:rgba(3,4,10,.6); backdrop-filter:blur(3px); animation:djp-in .12s ease-out; }
+.djp-dlg { width:min(380px, calc(100% - 40px)); max-height:calc(100% - 40px); display:flex; flex-direction:column; gap:12px; padding:20px; border-radius:16px; background:var(--bg3); border:1px solid rgba(255,255,255,.1); box-shadow:0 30px 80px rgba(0,0,0,.6); }
+.djp-dlg h4 { margin:0; font-size:17px; font-weight:850; } .djp-dlg p { margin:0; color:var(--ink2); font-size:13.5px; line-height:1.45; }
+.djp-dlg .ls { overflow:auto; display:flex; flex-direction:column; gap:2px; max-height:260px; margin:0 -8px; }
+.djp-dlg .li { all:unset; cursor:pointer; display:flex; align-items:center; gap:10px; padding:8px; border-radius:9px; font-size:14px; font-weight:650; }
+.djp-dlg .li:hover { background:rgba(255,255,255,.07); } .djp-dlg .li small { margin-left:auto; color:var(--mut); font-weight:600; } .djp-dlg .li.in { color:var(--mut); cursor:default; }
+.djp-dlg .row { display:flex; gap:8px; justify-content:flex-end; }
+.djp-dlg .err { color:#ff9aa0; font-size:12.5px; min-height:16px; }
+.djp-toast { position:absolute; left:50%; bottom:22px; z-index:8; transform:translate(-50%, 10px); opacity:0; pointer-events:none; padding:10px 16px; border-radius:99px; background:#fff; color:#0b0b0f; font-size:13px; font-weight:750; transition:opacity .18s, transform .18s; max-width:80%; text-align:center; }
+.djp-toast.show { opacity:1; transform:translate(-50%, 0); } .djp-toast.bad { background:#ff5a64; color:#fff; }
+@media (max-height:700px) { .djp-now { gap:7px; padding:20px 22px 14px; } .djp-meta b { font-size:18px; } .djp-pp { width:50px; height:50px; } }
+@media (prefers-reduced-motion:reduce) { .djp, .djp * { animation:none !important; transition:none !important; } }
+
+/* THE QUEUE tab (djplayer.js queueView): his queue to reorder, the playlist that follows, and where the songs after come from */
+.djp-qrow { grid-template-columns:44px 44px minmax(0,1fr) auto; }
+.djp-qrow .n { display:flex; align-items:center; justify-content:flex-end; gap:2px; }
+.djp-qrow .grip { color:var(--mut); opacity:0; cursor:grab; display:grid; place-items:center; } .djp-qrow:hover .grip { opacity:1; }
+.djp-qrow.dragging { opacity:.45; } .djp-qrow.over { box-shadow:inset 0 -2px 0 #1ed760; } .djp-qrow.over.above { box-shadow:inset 0 2px 0 #1ed760; }
+.djp-qacts { display:flex; align-items:center; gap:2px; opacity:.35; transition:opacity .12s; } .djp-qrow:hover .djp-qacts, .djp-qrow:focus-within .djp-qacts { opacity:1; }
+.djp-qacts .djp-rb.dis { opacity:.25; pointer-events:none; }
+.djp-row .c.yt { display:grid; place-items:center; background:rgba(255,255,255,.08); color:var(--mut); }
+.djp-secq { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.djp-mini { all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:99px; font-size:11.5px; font-weight:700; letter-spacing:0; text-transform:none;
+  color:var(--mut); border:1px solid rgba(255,255,255,.14); } .djp-mini:hover { color:var(--ink); background:rgba(255,255,255,.08); }
+.djp-qempty { padding:14px 12px; color:var(--mut); font-size:13px; line-height:1.6; } .djp-qempty svg { vertical-align:-2px; }
+.djp-after { display:flex; gap:9px; align-items:flex-start; margin:14px 8px 6px; padding:11px 13px; border-radius:12px; background:rgba(255,255,255,.04); color:var(--mut); font-size:12.5px; line-height:1.5; }
+.djp-after svg { flex:none; margin-top:2px; }
+.djp-row .m { display:inline-flex; align-items:center; gap:8px; } .djp-addq { width:30px; height:30px; }
+.djp-why.go { cursor:pointer; } .djp-why.go:hover { color:var(--ink); text-decoration:underline; }
+.djp-search[hidden] { display:none !important; }   /* the queue tab has no filter */
+
+/* FOR YOU (djplayer.js forYou): shelves of cards, like YouTube's home — a cover, the song, the artist; ⊕ and 👎 on hover */
+.djp-shelf { margin:4px 0 18px; }
+.djp-shh { display:flex; flex-direction:column; gap:2px; padding:0 8px 10px; } .djp-shh small { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); }
+.djp-shh b { font-size:15px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.djp-shh.sk { height:34px; margin:0 8px 10px; width:46%; border-radius:8px; background:rgba(255,255,255,.06); }
+.djp-cards { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(168px, 31%); gap:12px; overflow-x:auto; padding:0 8px 8px; scroll-snap-type:x proximity; scrollbar-width:thin; scrollbar-color:#3a3f4f transparent; }
+.djp-card { scroll-snap-align:start; cursor:pointer; display:grid; gap:4px; min-width:0; border-radius:12px; outline:none; }
+.djp-card .cv { position:relative; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:var(--bg3); }
+.djp-card .cv img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .25s; }
+.djp-card:hover .cv img, .djp-card:focus-visible .cv img { transform:scale(1.04); }
+.djp-card .dur { position:absolute; right:6px; bottom:6px; padding:1px 6px; border-radius:5px; background:rgba(0,0,0,.78); color:#fff; font-size:11px; font-weight:700; }
+.djp-card .pl { position:absolute; inset:0; display:grid; place-items:center; color:#fff; background:rgba(0,0,0,.25); opacity:0; transition:opacity .15s; }
+.djp-card:hover .pl, .djp-card:focus-visible .pl { opacity:1; }
+.djp-card .acts { position:absolute; top:6px; right:6px; display:flex; gap:5px; opacity:0; transition:opacity .15s; } .djp-card:hover .acts, .djp-card:focus-within .acts { opacity:1; }
+.djp-cact { all:unset; cursor:pointer; width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:rgba(10,12,18,.82); color:#fff; } .djp-cact:hover { background:var(--pk); }
+.djp-card b { font-size:13px; color:var(--ink); line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.djp-card > span { font-size:12px; color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.djp-card.cur b { color:var(--pk2); }
+.djp-card.sk .cv { animation:djpsk 1.2s ease-in-out infinite alternate; } .djp-card.sk b, .djp-card.sk span { height:12px; border-radius:6px; background:rgba(255,255,255,.06); }
+@keyframes djpsk { from { opacity:.45; } to { opacity:.9; } }
+.djp-hate:hover { color:#ff6a6a; }
+
+/* ── standalone: the window IS the page (no backdrop, no ✕) ── */
+.djp.standalone { background:radial-gradient(1200px 700px at 20% 0%, #081a10 0%, #07080c 60%); backdrop-filter:none; }
+.djp.standalone .djp-win { width:min(1280px, calc(100vw - 32px)); height:min(860px, calc(100vh - 32px)); }
+.djp.standalone .djp-tabs { padding-right:20px; }
+@media (max-width:760px) {
+  .djp.standalone .djp-win { grid-template-columns:1fr; grid-template-rows:auto minmax(0, 1fr); height:calc(100vh - 16px); width:calc(100vw - 16px); }
+  .djp.standalone .djp-now { padding:16px; gap:6px; }
+  .djp.standalone .djp-big { width:min(180px, 30vh); }
+  .djp.standalone .djp-big.video { width:min(100%, 50vh); }
+  .djp.standalone .djp-lib { border-left:0; border-top:1px solid var(--line); }
+  .djp.standalone .djp-tabs { overflow-x:auto; scrollbar-width:none; }
+  .djp.standalone .djp-secq > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .djp.standalone .djp-secq > button { flex:0 0 auto; }
+}
+
+/* ── the volume ── */
+.djp-vol { display:flex; align-items:center; gap:8px; width:min(240px, 100%); margin-top:-2px; }
+.djp-vol .djp-mute { width:34px; height:34px; flex:0 0 auto; }
+.djp-volr { -webkit-appearance:none; appearance:none; flex:1; height:5px; border-radius:99px; outline:none; cursor:pointer;
+  background:linear-gradient(90deg, var(--ink) 0 var(--v, 70%), rgba(255,255,255,.14) var(--v, 70%) 100%); }
+.djp-vol:hover .djp-volr:not(.off) { background:linear-gradient(90deg, var(--pk) 0 var(--v, 70%), rgba(255,255,255,.14) var(--v, 70%) 100%); }
+.djp-volr::-webkit-slider-thumb { -webkit-appearance:none; width:13px; height:13px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.5); opacity:0; transition:opacity .12s; }
+.djp-volr::-moz-range-thumb { width:13px; height:13px; border:0; border-radius:50%; background:#fff; opacity:0; transition:opacity .12s; }
+.djp-vol:hover .djp-volr::-webkit-slider-thumb, .djp-volr:focus-visible::-webkit-slider-thumb { opacity:1; }
+.djp-vol:hover .djp-volr::-moz-range-thumb, .djp-volr:focus-visible::-moz-range-thumb { opacity:1; }
+.djp-volr:focus-visible { outline:2px solid var(--pk2); outline-offset:4px; }
+
+/* ── the live video: the big square turns 16:9 and shows the song's video; the toggle sits on it ── */
+.djp-big.video { width:min(100%, 420px); aspect-ratio:16/9; }
+.djp-vid { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; opacity:0; transition:opacity .3s; }
+.djp-vid.ready { opacity:1; }
+.djp-vbtn { all:unset; position:absolute; right:8px; bottom:8px; z-index:2; cursor:pointer; display:inline-flex; align-items:center; gap:5px; padding:5px 10px;
+  border-radius:99px; font-size:11.5px; font-weight:800; color:#fff; background:rgba(0,0,0,.55); backdrop-filter:blur(6px); opacity:0; transition:opacity .15s; }
+.djp-big:hover .djp-vbtn, .djp-vbtn:focus-visible { opacity:1; } .djp-big.video .djp-vbtn { opacity:.75; }
+.djp-vbtn:hover { background:rgba(0,0,0,.8); opacity:1; }
+
+/* a [hidden] button stays hidden: `all:unset` on the buttons would otherwise show it */
+.djp [hidden] { display:none !important; }
+
+/* ── «Buscar una canción» and «Solo audio» side by side; Brave's shields below ── */
+.djp-pills { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+.djp-talk.on { color:#04120a; background:var(--pk); } .djp-talk.on:hover { background:var(--pk2); }
+.djp-shield { display:flex; align-items:center; gap:5px; font-size:11px; font-weight:600; color:var(--mut); cursor:default; }
+.djp-shield svg { color:#fb542b; }   /* Brave's lion orange */
+
+/* ── the desktop app: the player fills the window, edge to edge ── */
+.djp.standalone.desktop { background:var(--bg); }
+.djp.standalone.desktop .djp-win { width:100vw; height:100vh; border:0; border-radius:0; box-shadow:none; }
+@media (max-width:760px) { .djp.standalone.desktop .djp-win { width:100vw; height:100vh; } }
+
+/* ── the brand, when nothing plays yet ── */
+.djp-big.empty { background:radial-gradient(120% 90% at 30% 10%, #0f2a1d 0%, #121219 55%, #08080c 100%); }
+.djp-brand { display:flex; flex-direction:column; align-items:center; gap:14px; }
+.djp-brand img { width:88px; height:88px; filter:drop-shadow(0 14px 30px rgba(31,223,100,.45)); }
+.djp-brand b { font-size:26px; font-weight:850; letter-spacing:-.03em; color:#fff; }

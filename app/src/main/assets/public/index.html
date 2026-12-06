@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#07080c">
+  <title>Mini DJ</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="fonts/figtree.css">
+  <link rel="stylesheet" href="player.css" data-djp="1">
+  <style>html, body { margin: 0; height: 100%; background: #07080c; overflow: hidden; }</style>
+</head>
+<body>
+  <script type="module">
+    import { createDjPlayer } from './player.js';
+    import { LANG } from './i18n.js';
+    document.documentElement.lang = LANG;
+    const desktop = new URLSearchParams(location.search).has('desktop');
+    if (desktop) document.documentElement.classList.add('desktop');
+    const djp = createDjPlayer({ standalone: true, desktop });
+    djp.open();
+    /* the tab's title follows the song */
+    const base = document.title;
+    setInterval(async () => {
+      try { const n = await (await fetch('/api/dj', { cache: 'no-store' })).json();
+        document.title = n && n.id && n.on !== false ? `${n.song || n.title}${n.artist ? ' · ' + n.artist : ''} — ${base}` : base; } catch (e) {}
+    }, 4000);
+  </script>
+</body>
+</html>

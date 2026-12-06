@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mini DJ's four bars (favicon.svg), on the adaptive icon's 108×108 canvas -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="22" android:translateY="22" android:scaleX="0.125" android:scaleY="0.125">
+        <path android:fillColor="#04120a" android:pathData="M133,176 a26,26 0 0 1 26,26 v108 a26,26 0 0 1 -52,0 v-108 a26,26 0 0 1 26,-26z" />
+        <path android:fillColor="#04120a" android:pathData="M215,106 a26,26 0 0 1 26,26 v248 a26,26 0 0 1 -52,0 v-248 a26,26 0 0 1 26,-26z" />
+        <path android:fillColor="#04120a" android:pathData="M297,146 a26,26 0 0 1 26,26 v168 a26,26 0 0 1 -52,0 v-168 a26,26 0 0 1 26,-26z" />
+        <path android:fillColor="#04120a" android:pathData="M379,196 a26,26 0 0 1 26,26 v68 a26,26 0 0 1 -52,0 v-68 a26,26 0 0 1 26,-26z" />
+    </group>
+</vector>
