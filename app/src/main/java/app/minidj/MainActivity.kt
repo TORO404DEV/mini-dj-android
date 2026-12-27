@@ -1,6 +1,6 @@
 package app.minidj
 
-/* The window: Mini DJ's own player page (assets/public, as on the desktop) in a WebView, talking to the DjService on this tablet.
+/* The window: Mini DJ's own player page, the very one of the desktop app, in a WebView, talking to the DjService on this device.
    The music is the service's: leaving the app, or turning the screen off, never stops it. */
 
 import android.Manifest
@@ -15,10 +15,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.app.Activity
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.os.PowerManager
 import android.provider.Settings
 
 class MainActivity : Activity() {
+    private val BG = 0xFF07080C.toInt()
     private lateinit var web: WebView
     private var loadedPort = 0
 
@@ -26,7 +28,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         web = WebView(this)
-        web.setBackgroundColor(0xFF07080C.toInt())
+        web.setBackgroundColor(BG)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.webViewClient = object : WebViewClient() {
@@ -37,7 +39,9 @@ class MainActivity : Activity() {
                 return true
             }
         }
-        setContentView(web, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        /* Android 15 draws every app behind its own bars (the clock, the buttons): this frame keeps the page between them */
+        val frame = FrameLayout(this).apply { fitsSystemWindows = true; setBackgroundColor(BG); addView(web, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) }
+        setContentView(frame, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
 
@@ -48,7 +52,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         startService(Intent(this, DjService::class.java))
-        val go = { p: Int -> runOnUiThread { if (p != loadedPort) { loadedPort = p; web.loadUrl("http://127.0.0.1:$p/?desktop") } } }
+        val go = { p: Int -> runOnUiThread { if (p != loadedPort) { loadedPort = p; web.loadUrl("http://127.0.0.1:$p/?desktop&audio") } } }
         synchronized(DjService.ready) { if (DjService.port > 0) go(DjService.port) else DjService.ready.add(go) }
     }
 
